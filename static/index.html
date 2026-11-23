@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d1b2a">
+  <title>Tribuna — articole sportive</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="#articole" aria-label="Tribuna, pagina principală"><span class="brand-mark">T</span><span>TRIBUNA<span class="brand-dot">.</span><small>SPORT & POVESTE</small></span></a>
+    <nav class="main-nav" aria-label="Navigare principală">
+      <button class="nav-link active" data-page="articles">Noutăți</button>
+      <button class="nav-link" data-page="articles" data-category-name="Fotbal">Fotbal</button>
+      <button class="nav-link" data-page="articles" data-category-name="Tenis">Tenis</button>
+      <button class="nav-link" data-page="articles" data-category-name="Baschet">Baschet</button>
+      <button class="nav-link editorial-link" data-page="admin">Panou editorial</button>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow"><span></span> DINCOLO DE SCOR</div>
+        <h1>Sportul se trăiește.<br><em>Poveștile rămân.</em></h1>
+        <p>Reportaje, analize și voci din lumea sportului. Intră în joc, descoperă ce se întâmplă pe teren și tot ce nu se vede pe tabelă.</p>
+        <div class="hero-actions"><button class="button button-accent" id="explore-articles">Descoperă articolele <span aria-hidden="true">→</span></button><span class="hero-note">Povești noi, direct de pe teren</span></div>
+      </div>
+      <div class="hero-stamp"><span>90′</span><small>JOCUL<br>CONTINUĂ</small></div>
+    </section>
+
+    <section class="sport-ribbon" aria-label="Sporturi urmărite">
+      <span>ACUM ÎN TRIBUNĂ</span><b>Fotbal</b><i></i><b>Tenis</b><i></i><b>Baschet</b><i></i><b>Sporturi de iarnă</b><span class="ribbon-right">Poveștile contează</span>
+    </section>
+
+    <section id="page-articles" class="page-section">
+      <div class="section-heading">
+        <div><div class="eyebrow muted" id="articles-eyebrow">DIN LUMEA SPORTULUI</div><h2 id="articles-title">Ultimele articole</h2></div>
+        <div class="filters">
+          <label class="search-box"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Caută articole" aria-label="Caută articole"></label>
+          <select id="category-filter" aria-label="Filtrează după categorie"><option value="">Toate categoriile</option></select>
+          <button class="button button-accent hidden" id="new-article">+ Articol nou</button>
+        </div>
+      </div>
+      <div class="article-grid" id="article-grid" aria-live="polite"></div>
+      <p class="empty-state hidden" id="empty-articles">Nu am găsit articole. Încearcă alt filtru sau scrie primul articol.</p>
+    </section>
+
+    <section id="page-admin" class="page-section hidden">
+      <div class="section-heading"><div><div class="eyebrow muted">ZONA REDACȚIEI</div><h2>Panou editorial</h2></div><button class="button button-quiet" data-page="articles">← Înapoi la site</button></div>
+      <p class="admin-intro">Gestionează publicația și conținutul dintr-un singur loc.</p>
+      <div class="admin-tools">
+        <article class="admin-tool"><span>01 / CONȚINUT</span><h3>Articole</h3><p>Creează, editează și organizează materialele redacției.</p><button data-admin-page="articles">Gestionează articolele <span>→</span></button></article>
+        <article class="admin-tool"><span>02 / CLASIFICARE</span><h3>Categorii</h3><p>Organizează poveștile pe sporturi și subiecte.</p><button data-admin-page="categories">Gestionează categoriile <span>→</span></button></article>
+        <article class="admin-tool"><span>03 / STRUCTURĂ</span><h3>Modelul datelor</h3><p>Vezi tabelele și relațiile care susțin publicația.</p><button data-admin-page="model">Vezi modelul relațional <span>→</span></button></article>
+      </div>
+    </section>
+
+    <section id="page-categories" class="page-section hidden">
+      <div class="section-heading">
+        <div><div class="eyebrow muted">ZONA REDACȚIEI</div><h2>Categorii sportive</h2></div>
+        <div class="section-actions"><button class="button button-quiet" data-page="admin">← Panou editorial</button><button class="button button-dark hidden" id="new-category">+ Adaugă categorie</button></div>
+      </div>
+      <div class="category-list" id="category-list"></div>
+    </section>
+
+    <section id="page-model" class="page-section hidden">
+      <div class="section-heading">
+        <div><div class="eyebrow muted">STRUCTURA REDACȚIEI</div><h2>Modelul datelor</h2></div>
+        <div class="section-actions"><button class="button button-quiet" data-page="admin">← Panou editorial</button><span class="model-count">8 tabele relaționale</span></div>
+      </div>
+      <p class="model-intro">Fiecare articol are un autor și o categorie. Etichetele se leagă de articole printr-un tabel de asociere, iar comentariile și reacțiile păstrează legătura cu articolul și utilizatorul.</p>
+      <div class="schema-grid">
+        <article class="schema-table"><h3>roles <span>3 rânduri</span></h3><p><b>PK</b> role_id</p><p>name · description</p></article>
+        <article class="schema-table"><h3>users <span>4 rânduri</span></h3><p><b>PK</b> user_id</p><p><b>FK</b> role_id → roles</p><p>display_name · email</p></article>
+        <article class="schema-table"><h3>categories <span id="schema-category-count">—</span></h3><p><b>PK</b> category_id</p><p>name · description</p></article>
+        <article class="schema-table schema-featured"><h3>articles <span id="schema-article-count">—</span></h3><p><b>PK</b> article_id</p><p><b>FK</b> author_id → users</p><p><b>FK</b> category_id → categories</p><p>title · content · status · dates</p></article>
+        <article class="schema-table"><h3>tags <span>6 rânduri + etichete noi</span></h3><p><b>PK</b> tag_id</p><p>name</p></article>
+        <article class="schema-table schema-link"><h3>article_tags <span>legătură M:N</span></h3><p><b>PK/FK</b> article_id</p><p><b>PK/FK</b> tag_id</p></article>
+        <article class="schema-table"><h3>comments <span id="schema-comment-count">—</span></h3><p><b>PK</b> comment_id</p><p><b>FK</b> article_id → articles</p><p><b>FK</b> user_id → users</p></article>
+        <article class="schema-table"><h3>reactions <span id="schema-reaction-count">—</span></h3><p><b>PK</b> reaction_id</p><p><b>FK</b> article_id · user_id</p><p>UNIQUE(user_id, article_id, kind)</p></article>
+      </div>
+      <div class="relations-note"><b>Relații principale</b><span>roles 1:N users</span><span>categories 1:N articles</span><span>users 1:N articles</span><span>articles M:N tags</span><span>articles 1:N comments / reactions</span></div>
+      <div class="demo-note"><strong>Etapa următoare</strong><span>Autentificarea și aplicarea rolurilor vor fi adăugate separat; acum pagina este un mediu local de demonstrare a modelului și CRUD-ului.</span></div>
+    </section>
+
+  </main>
+
+  <footer><span>TRIBUNA<span class="brand-dot">.</span> · TOT CE MERITĂ CITIT</span><span>Jocul se termină. Poveștile rămân.</span></footer>
+
+  <dialog id="article-dialog" class="dialog">
+    <form id="article-form" method="dialog">
+      <div class="dialog-heading"><div><div class="eyebrow muted">GESTIONARE CONȚINUT</div><h2 id="article-dialog-title">Articol nou</h2></div><button type="button" class="icon-button" data-close="article-dialog" aria-label="Închide">×</button></div>
+      <input type="hidden" name="article_id">
+      <label>Titlu<input name="title" required maxlength="140" placeholder="Titlul articolului"></label>
+      <div class="form-row"><label>Categorie<select name="category_id" id="article-category" required></select></label><label>Stare<select name="status"><option value="draft">Ciornă</option><option value="published">Publicat</option></select></label></div>
+      <label>Rezumat<input name="summary" maxlength="220" placeholder="O propoziție care prezintă articolul"></label>
+      <label>Textul articolului<textarea name="content" rows="6" required placeholder="Scrie aici articolul..."></textarea></label>
+      <label>Etichete <span class="label-hint">separate prin virgulă</span><input name="tags" placeholder="ex.: analiză, Liga 1"></label>
+      <div class="form-actions"><button type="button" class="button button-quiet" data-close="article-dialog">Anulează</button><button class="button button-accent" type="submit">Salvează articolul</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="detail-dialog" class="dialog detail-dialog"><div id="article-detail"></div></dialog>
+
+  <dialog id="category-dialog" class="dialog small-dialog">
+    <form id="category-form" method="dialog">
+      <div class="dialog-heading"><div><div class="eyebrow muted">CLASIFICARE</div><h2 id="category-dialog-title">Categorie nouă</h2></div><button type="button" class="icon-button" data-close="category-dialog" aria-label="Închide">×</button></div>
+      <input type="hidden" name="category_id">
+      <label>Nume<input name="name" required maxlength="50" placeholder="ex.: Atletism"></label>
+      <label>Descriere<textarea name="description" rows="3" placeholder="Despre ce materiale este categoria?"></textarea></label>
+      <div class="form-actions"><button type="button" class="button button-quiet" data-close="category-dialog">Anulează</button><button class="button button-accent" type="submit">Salvează</button></div>
+    </form>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
+
