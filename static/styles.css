@@ -10,3 +10,32 @@
 .site-header{position:sticky;top:0;z-index:20}
 @media(max-width:900px){.section-heading{align-items:flex-start;flex-direction:column}}
 
+
+/* Etapa 3: autentificare și roluri */
+.auth-area{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.small-button{padding:9px 13px;font-size:11px}
+.user-chip{display:flex;align-items:center;gap:8px;color:#dfe6ec;font-size:12px}
+.online-dot{display:inline-block;width:7px;height:7px;background:#65c59b;border-radius:50%}
+.role-badge{display:inline-block;padding:4px 8px;border-radius:20px;font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:#20384c;color:#fff}
+.role-badge.role-administrator{background:var(--orange);color:#fff}
+.role-badge.role-editor{background:var(--teal);color:#fff}
+.role-badge.role-cititor{background:#dfe6ea;color:var(--navy)}
+.form-error{background:#fdecea;color:#a2341c;padding:9px 11px;font-size:11px;margin:0 0 10px}
+.demo-accounts{margin-top:20px;padding-top:15px;border-top:1px solid var(--line);display:grid;gap:6px}
+.demo-accounts b{font-size:10px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
+.demo-accounts button{display:flex;justify-content:space-between;border:1px solid var(--line);background:#fbfcfa;padding:9px 11px;font-size:11px;font-weight:700;color:var(--navy);text-align:left}
+.demo-accounts button span{font-weight:400;color:var(--muted)}
+.demo-accounts button:hover{border-color:#e7a281}
+.login-hint{background:#fff;padding:12px 14px;font-size:11px;color:var(--muted);margin-bottom:15px;display:flex;align-items:center;justify-content:space-between}
+.roles-legend{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.roles-legend div{background:#fff;border:1px solid var(--line);padding:13px 15px;font-size:11px;color:var(--muted);line-height:1.55}
+.roles-legend b{display:block;color:var(--navy);font-size:12px;margin-bottom:4px;text-transform:uppercase;letter-spacing:.05em}
+.table-wrap{overflow-x:auto;background:#fff;border:1px solid var(--line)}
+.users-table{width:100%;border-collapse:collapse;font-size:12px}
+.users-table th{text-align:left;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:12px 14px;border-bottom:1px solid var(--line)}
+.users-table td{padding:12px 14px;border-bottom:1px solid #eef1f0;color:var(--ink)}
+.users-table tr.inactive td{color:#a3adb4}
+.users-table small{color:var(--muted)}
+.section-actions{display:flex;gap:8px;align-items:center}
+.schema-auth{background:#f3f0fb;border-color:#d6cdee}
+@media(max-width:900px){.roles-legend{grid-template-columns:1fr}.site-header{flex-wrap:wrap;height:auto;padding-top:12px;padding-bottom:12px}}

@@ -1,37 +1,129 @@
-# Tribuna
+# 🏟️ Tribuna: site de articole sportive
 
-**Tribuna** este o publicație online pentru articole sportive, realizată pentru disciplina **Baze de date 2**. Pagina publică prezintă articolele ca pe un site editorial obișnuit; panoul redacției oferă administrarea conținutului și acces la modelul relațional.
+> Proiect pentru disciplina **Baze de date avansate**
+> Student: **Florin** ([@Florin237](https://github.com/Florin237)) · Etape realizate: **0, 1, 2, 3**
 
-## Pornire
+**Tribuna** este o publicație online de articole sportive: reportaje, analize și interviuri despre fotbal, tenis, baschet și sporturile de iarnă. Vizitatorii citesc articolele, cititorii cu cont comentează și reacționează, editorii scriu și publică articole, iar administratorul gestionează conturile și rolurile.
 
-Ai nevoie de Python 3.10 sau mai nou. Aplicația folosește numai biblioteca standard Python, deci nu trebuie instalate pachete suplimentare.
+![Pagina principală](docs/capturi/pagina-principala.png)
 
-1. Descarcă sau clonează repository-ul.
-2. Deschide un terminal în folderul proiectului.
-3. Rulează `python app.py`.
-4. Deschide `http://127.0.0.1:8765` în browser.
+📄 **Documentul de prezentare:** [DOCUMENTATIE.md](DOCUMENTATIE.md) &nbsp;·&nbsp; 🎤 **Ghidul demonstrației:** [DEMO.md](DEMO.md)
 
-La prima pornire, aplicația creează automat baza `data/sport_articles.sqlite3` și încarcă datele demonstrative. Baza rămâne locală și nu este urcată în GitHub.
+---
 
-## Ce se poate demonstra
+## 📋 Etapele proiectului
 
-- **Tema:** platformă editorială pentru articole sportive, cu categorii, etichete și discuții ale cititorilor.
-- **Modelare:** opt tabele relaționale sunt definite în `schema.sql`: `roles`, `users`, `categories`, `articles`, `tags`, `article_tags`, `comments`, `reactions`.
-- **CRUD:** din interfață poți crea, citi, modifica și șterge articole, categorii și comentarii. Poți filtra articolele, adăuga etichete și reacții.
-- **Date de test:** aplicația pornește cu utilizatori demonstrativi, patru categorii, șase articole și conținut asociat.
+| | Etapă | Cerință | Ce s-a realizat |
+|:-:|---|---|---|
+| ✅ | **0. Tema** | documentul: domeniul temei | publicație online de articole sportive; utilizatori, nevoi și limitele primei versiuni ([detalii](DOCUMENTATIE.md#0-tema)) |
+| ✅ | **1. Modelare** | minimum 6 tabele, relații, fixtures | **9 tabele** în [`schema.sql`](schema.sql), relații 1:N și M:N, chei unice și `CHECK`; date de test în [`fixtures.py`](fixtures.py) ([diagrama](DOCUMENTATIE.md#1-modelarea-datelor)) |
+| ✅ | **2. CRUD** | operații CRUD, descrierea paginilor | creare, citire, modificare și ștergere pentru articole, categorii, comentarii și utilizatori; căutare și filtrare ([paginile](DOCUMENTATIE.md#2-crud-și-paginile-aplicației)) |
+| ✅ | **3. Autentificare** | autentificare, minimum 3 roluri | login, creare cont, logout, parole hash-uite PBKDF2, sesiuni în baza de date; rolurile **administrator**, **editor**, **cititor** ([detalii](DOCUMENTATIE.md#3-autentificare-și-roluri)) |
+| ⏳ | 4. Performanță | indecși, load test | urmează |
+| ⏳ | 5. Rapoarte | PDF, CSV sau Excel | urmează |
+| ⏳ | 6. Susținere | prezentare finală | urmează |
 
-Pagina publică afișează articolele publicate. Ciornele și instrumentele de administrare sunt în **Panou editorial**.
+---
 
-Vezi [DEMO.md](DEMO.md) pentru pașii exacți ai prezentării.
+## 🚀 Cum se pornește
 
-## Structură
+Proiectul are nevoie doar de **Python 3.8 sau mai nou**. Folosește numai biblioteca standard Python (server web + SQLite), deci **nu trebuie instalat niciun pachet** și nu e nevoie de internet.
 
-- `app.py` — server local și API pentru interfață.
-- `schema.sql` — definițiile tabelelor, cheilor și constrângerilor.
-- `static/` — paginile, stilurile și comportamentul din browser.
-- `data/` — baza SQLite creată local la prima pornire.
+### 1. Instalează Python (doar dacă nu e deja instalat)
 
-## Etapa curentă
+Descarcă Python de pe [python.org/downloads](https://www.python.org/downloads/). La instalare, pe Windows, **bifează „Add python.exe to PATH”** în primul ecran, înainte de „Install Now”.
 
-Autentificarea și aplicarea reală a celor trei roluri urmează în etapa următoare. În acest prototip, funcțiile editoriale sunt deschise local pentru a putea demonstra CRUD-ul. Serverul ascultă doar pe `127.0.0.1` și este destinat demonstrării locale, nu publicării pe internet.
+### 2. Descarcă proiectul
 
+Apasă butonul verde **Code** → **Download ZIP** și dezarhivează folderul. Alternativ:
+
+```bash
+git clone https://github.com/Florin237/articole-sportive-bd2.git
+```
+
+### 3. Pornește site-ul
+
+| Sistem | Ce faci |
+|---|---|
+| **Windows** | dublu-click pe **`start-windows.bat`** |
+| **macOS / Linux** | în terminal, în folderul proiectului: `python3 app.py` |
+| din terminal, pe Windows | `py app.py` sau `python app.py` |
+
+Browserul se deschide singur la **http://127.0.0.1:8765**. Dacă portul e ocupat, aplicația alege automat următorul port liber și îl afișează în fereastra neagră. Serverul se oprește cu **Ctrl+C** sau închizând fereastra.
+
+> ⚠️ Nu deschide `static/index.html` direct, cu dublu-click. Site-ul are nevoie de serverul Python ca să citească baza de date.
+
+La prima pornire se creează automat baza `data/sport_articles.sqlite3` și se încarcă datele de test. Pentru a reveni la datele inițiale: `python app.py --reset`.
+
+---
+
+## 👤 Conturi demo
+
+| Rol | Email | Parolă | Ce poate face |
+|---|---|---|---|
+| 🛡️ **administrator** | `admin@demo.local` | `admin123` | tot ce poate editorul + editează orice articol, gestionează utilizatorii și rolurile |
+| ✍️ **editor** | `editor@demo.local` | `editor123` | scrie articole și le editează pe ale lui, gestionează categoriile, moderează comentariile |
+| 📖 **cititor** | `cititor1@demo.local` | `cititor123` | citește, comentează, reacționează, își editează comentariile |
+| 📖 **cititor** | `cititor2@demo.local` | `cititor123` | la fel ca mai sus |
+
+Fără cont (**vizitator**) se pot citi doar articolele publicate. Orice cont nou creat din site primește rolul **cititor**. Conturile demo apar și în fereastra de autentificare: un click completează formularul.
+
+<table>
+<tr>
+<td width="50%"><img src="docs/capturi/autentificare.png" alt="Fereastra de autentificare"><br><sub>Autentificare cu conturile demo</sub></td>
+<td width="50%"><img src="docs/capturi/utilizatori-roluri.png" alt="Utilizatori și roluri"><br><sub>Administratorul gestionează conturile și rolurile</sub></td>
+</tr>
+</table>
+
+---
+
+## 🗄️ Baza de date
+
+Nouă tabele, cu chei primare, chei străine, chei unice și constrângeri `CHECK`:
+
+`roles` · `users` · `sessions` · `categories` · `articles` · `tags` · `article_tags` · `comments` · `reactions`
+
+- `roles` 1:N `users` · `users` 1:N `sessions`
+- `categories` 1:N `articles` · `users` 1:N `articles`
+- `articles` M:N `tags` (prin `article_tags`)
+- `articles` 1:N `comments` / `reactions` · `users` 1:N `comments` / `reactions`
+
+Diagrama entitate-relație completă este în [DOCUMENTATIE.md](DOCUMENTATIE.md#diagrama-entitate-relație). În aplicație, structura se vede și live în **Panou editorial → Modelul datelor**:
+
+![Modelul datelor](docs/capturi/modelul-datelor.png)
+
+---
+
+## 🔐 Securitate
+
+- parolele sunt salvate doar ca hash **PBKDF2-SHA256** cu sare aleatoare;
+- sesiunea este un cookie `HttpOnly`, `SameSite=Strict`, valabil 8 ore; în tabelul `sessions` se salvează doar hash-ul SHA-256 al tokenului;
+- drepturile fiecărui rol sunt verificate **pe server**, iar interfața doar ascunde butoanele nepermise;
+- toate interogările SQL sunt parametrizate (protecție la SQL injection).
+
+---
+
+## 📁 Structura proiectului
+
+```
+articole-sportive-bd2/
+├── app.py               # serverul web, API-ul, autentificarea și verificarea rolurilor
+├── schema.sql           # cele 9 tabele, cheile și constrângerile
+├── fixtures.py          # datele de test (roluri, utilizatori, articole, comentarii...)
+├── static/
+│   ├── index.html       # paginile site-ului
+│   ├── app.js           # logica din browser
+│   └── styles.css       # aspectul
+├── data/                # baza SQLite, creată local la prima pornire
+├── docs/capturi/        # capturile de ecran din acest README
+├── start-windows.bat    # pornire cu dublu-click pe Windows
+├── start-mac-linux.sh   # pornire pe macOS / Linux
+├── DOCUMENTATIE.md      # documentul de prezentare (etapele 0–3)
+└── DEMO.md              # pașii pentru demonstrația la verificare
+```
+
+---
+
+## 🛠️ Tehnologii
+
+**Python 3** (`http.server`, `sqlite3`, `hashlib`), **SQLite**, **HTML / CSS / JavaScript**, fără biblioteci externe.

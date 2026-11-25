@@ -1,3 +1,6 @@
+-- Tribuna: schema bazei de date (SQLite)
+-- 9 tabele: roles, users, sessions, categories, articles, tags, article_tags, comments, reactions
+
 PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS roles (
@@ -13,6 +16,14 @@ CREATE TABLE IF NOT EXISTS users (
     email TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL DEFAULT '',
     is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1))
+);
+
+-- Etapa 3: sesiunile de autentificare. Se păstrează doar hash-ul SHA-256 al tokenului din cookie.
+CREATE TABLE IF NOT EXISTS sessions (
+    session_id TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS categories (
