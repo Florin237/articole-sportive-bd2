@@ -1,5 +1,6 @@
 -- Tribuna: schema bazei de date (SQLite)
 -- 9 tabele: roles, users, sessions, categories, articles, tags, article_tags, comments, reactions
+-- 10 indecși suplimentari pentru performanță (etapa 4), la finalul fișierului
 
 PRAGMA foreign_keys = ON;
 
@@ -74,3 +75,44 @@ CREATE TABLE IF NOT EXISTS reactions (
     UNIQUE (user_id, article_id, kind)
 );
 
+
+-- ---------------------------------------------------------------------------
+-- Etapa 4: indecși pentru performanță
+-- SQLite creează automat indecși doar pentru PRIMARY KEY și UNIQUE.
+-- Cheile străine NU primesc index automat, așa că îi adăugăm pentru coloanele
+-- folosite în JOIN-uri, filtre (WHERE), sortări (ORDER BY) și subinterogări COUNT(*).
+-- Fiecare index este justificat în DOCUMENTATIE.md, secțiunea „4. Performanță”.
+-- ---------------------------------------------------------------------------
+
+-- Lista publică: WHERE status='published' ORDER BY data publicării DESC (index pe expresie).
+CREATE INDEX IF NOT EXISTS idx_articles_status_data
+    ON articles(status, COALESCE(published_at, created_at) DESC);
+
+-- Filtrul pe categorie: WHERE category_id=? AND status='published' ORDER BY data.
+CREATE INDEX IF NOT EXISTS idx_articles_categorie_status_data
+    ON articles(category_id, status, COALESCE(published_at, created_at) DESC);
+
+-- Articolele unui autor (numărul de articole din pagina Utilizatori, verificarea ON DELETE RESTRICT).
+CREATE INDEX IF NOT EXISTS idx_articles_autor ON articles(author_id);
+
+-- Comentariile unui articol: COUNT(*) vizibile în listă și lista sortată din pagina articolului.
+CREATE INDEX IF NOT EXISTS idx_comments_articol_status_data
+    ON comments(article_id, status, created_at DESC);
+
+-- Comentariile unui utilizator (pagina Utilizatori, verificarea ON DELETE RESTRICT).
+CREATE INDEX IF NOT EXISTS idx_comments_utilizator ON comments(user_id);
+
+-- Numărul de reacții al unui articol. Indexul UNIQUE(user_id, article_id, kind) începe cu user_id,
+-- deci nu ajută la căutarea după article_id.
+CREATE INDEX IF NOT EXISTS idx_reactions_articol ON reactions(article_id);
+
+-- Articolele cu o anumită etichetă și ștergerea în cascadă a unei etichete.
+-- Cheia primară (article_id, tag_id) acoperă deja căutarea după article_id.
+CREATE INDEX IF NOT EXISTS idx_article_tags_eticheta ON article_tags(tag_id);
+
+-- Utilizatorii unui rol.
+CREATE INDEX IF NOT EXISTS idx_users_rol ON users(role_id);
+
+-- Sesiunile unui utilizator (deconectare la schimbarea parolei) și curățarea sesiunilor expirate.
+CREATE INDEX IF NOT EXISTS idx_sessions_utilizator ON sessions(user_id);
+CREATE INDEX IF NOT EXISTS idx_sessions_expirare ON sessions(expires_at);

@@ -4,6 +4,8 @@ Pornire:  python app.py            (pe Windows și: py app.py)
 Opțiuni:  --reset       șterge baza locală și o recreează cu datele demonstrative
           --port N      folosește alt port (implicit 8765)
           --no-browser  nu deschide automat browserul
+          --db FISIER   folosește altă bază SQLite (de ex. baza mare pentru testele de performanță)
+          --fara-indecsi  doar pentru comparația din etapa 4: pornește fără indecșii de performanță
 
 Folosește doar biblioteca standard Python (3.8 sau mai nou), deci nu trebuie instalat nimic.
 """
@@ -61,10 +63,34 @@ class ApiError(Exception):
 # ---------------------------------------------------------------- utilitare
 
 def connect_db() -> sqlite3.Connection:
-    conn = sqlite3.connect(str(DB_PATH))
+    conn = sqlite3.connect(str(DB_PATH), timeout=5)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
+    # Etapa 4: dacă baza e ocupată de o scriere, cererea așteaptă până la 5 s în loc să dea eroare.
+    conn.execute("PRAGMA busy_timeout = 5000")
     return conn
+
+
+# Etapa 4: cererile API folosesc pe rând o singură conexiune SQLite, păstrată deschisă.
+#  - deschiderea unei conexiuni noi la fiecare cerere costa timp și pornea mereu cu cache-ul gol;
+#  - când mai multe fire de execuție rulau interogări în paralel, ele se blocau reciproc
+#    (GIL-ul Python + blocările SQLite) și debitul scădea de câteva ori (măsurat în load test).
+# SQLite acceptă oricum un singur scriitor odată, iar Python execută un singur fir odată,
+# așa că rularea pe rând nu pierde paralelism real, dar elimină concurența inutilă.
+DB_LOCK = threading.Lock()
+_shared_conn: Optional[sqlite3.Connection] = None
+
+
+def shared_db() -> sqlite3.Connection:
+    """Conexiunea comună; se apelează doar cu DB_LOCK luat."""
+    global _shared_conn
+    if _shared_conn is None:
+        conn = sqlite3.connect(str(DB_PATH), timeout=5, check_same_thread=False)
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA foreign_keys = ON")
+        conn.execute("PRAGMA busy_timeout = 5000")
+        _shared_conn = conn
+    return _shared_conn
 
 
 def now_iso() -> str:
@@ -112,14 +138,22 @@ def token_hash(token: str) -> str:
 
 # ---------------------------------------------------------------- baza de date
 
-def init_db(reset: bool = False) -> None:
-    DATA.mkdir(exist_ok=True)
+def init_db(reset: bool = False, without_indexes: bool = False) -> None:
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     if reset and DB_PATH.exists():
         DB_PATH.unlink()
+        for extra in (Path(str(DB_PATH) + "-wal"), Path(str(DB_PATH) + "-shm")):
+            if extra.exists():
+                extra.unlink()
         print("Baza locală a fost ștearsă și va fi recreată cu datele demonstrative.")
     conn = connect_db()
     try:
+        # Etapa 4: modul WAL permite citiri în paralel cu o scriere (se păstrează în fișierul bazei).
+        conn.execute("PRAGMA journal_mode = WAL")
+        # Schema folosește CREATE ... IF NOT EXISTS, deci o bază veche primește aici și indecșii noi.
         conn.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
+        if without_indexes:
+            drop_performance_indexes(conn)
         if not conn.execute("SELECT COUNT(*) FROM roles").fetchone()[0]:
             fixtures.load_fixtures(conn, hash_password, unique_slug)
         else:
@@ -129,12 +163,27 @@ def init_db(reset: bool = False) -> None:
                 conn.execute("UPDATE users SET password_hash=? WHERE user_id=?", (hash_password(password), row["user_id"]))
         conn.execute("DELETE FROM sessions WHERE expires_at <= ?", (now_iso(),))
         conn.commit()
+        # Actualizează statisticile folosite de planificatorul de interogări (ANALYZE, doar unde e nevoie).
+        conn.execute("PRAGMA optimize")
     finally:
         conn.close()
 
 
+def drop_performance_indexes(conn: sqlite3.Connection) -> List[str]:
+    """Șterge indecșii adăugați în etapa 4 (numele încep cu idx_). Folosit doar la comparații."""
+    names = [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='index' AND name LIKE 'idx\\_%' ESCAPE '\\'")]
+    for name in names:
+        conn.execute('DROP INDEX "{}"'.format(name))
+    conn.commit()
+    return names
+
+
+LIST_LIMIT, MAX_LIST_LIMIT = 50, 200
+
+
 def article_rows(conn: sqlite3.Connection, query: str = "", category_id: Optional[int] = None,
-                 include_drafts: bool = False, article_id: Optional[int] = None) -> List[Dict[str, Any]]:
+                 include_drafts: bool = False, article_id: Optional[int] = None,
+                 limit: Optional[int] = None, offset: int = 0) -> List[Dict[str, Any]]:
     conditions: List[str] = []
     values: List[Any] = []
     if not include_drafts:
@@ -150,16 +199,26 @@ def article_rows(conn: sqlite3.Connection, query: str = "", category_id: Optiona
         conditions.append("a.article_id = ?")
         values.append(article_id)
     where = "WHERE " + " AND ".join(conditions) if conditions else ""
+    # Etapa 4: lista publică se sortează exact după expresia din indexul idx_articles_status_data,
+    # așa că SQLite citește articolele direct în ordine din index, fără sortare separată.
+    order = "COALESCE(a.published_at, a.created_at) DESC"
+    if include_drafts:
+        order = "CASE a.status WHEN 'published' THEN 0 ELSE 1 END, " + order
+    paging = ""
+    if limit is not None:
+        paging = " LIMIT ? OFFSET ?"
+        values.extend([limit, offset])
+    # Conținutul complet se trimite doar pentru un singur articol; lista are nevoie doar de rezumat.
+    content = "a.content" if article_id else "'' AS content"
     rows = conn.execute(
-        """SELECT a.article_id, a.title, a.slug, a.summary, a.content, a.status, a.created_at, a.published_at,
+        """SELECT a.article_id, a.title, a.slug, a.summary, {}, a.status, a.created_at, a.published_at,
                   a.author_id, c.category_id, c.name AS category, u.display_name AS author,
                   (SELECT COUNT(*) FROM comments cm WHERE cm.article_id=a.article_id AND cm.status='visible') AS comment_count,
                   (SELECT COUNT(*) FROM reactions r WHERE r.article_id=a.article_id) AS reaction_count,
                   COALESCE((SELECT GROUP_CONCAT(t.name, '||') FROM article_tags at JOIN tags t ON t.tag_id=at.tag_id
                             WHERE at.article_id=a.article_id), '') AS tags
            FROM articles a JOIN categories c ON c.category_id=a.category_id JOIN users u ON u.user_id=a.author_id
-           {} ORDER BY CASE a.status WHEN 'published' THEN 0 ELSE 1 END,
-                       COALESCE(a.published_at, a.created_at) DESC""".format(where),
+           {} ORDER BY {}{}""".format(content, where, order, paging),
         values,
     ).fetchall()
     result = []
@@ -276,27 +335,32 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({"error": "Metoda nu este permisă."}, 405)
         self.extra_headers: List[Tuple[str, str]] = []
         self.user: Optional[Dict[str, Any]] = None
-        conn = connect_db()
         try:
             if method != "GET" and "application/json" not in self.headers.get("Content-Type", ""):
                 raise ApiError("Cererile de modificare trebuie trimise ca JSON.", 415)
             data = self.read_json() if method in ("POST", "PUT") else {}
-            self.user = self.load_user(conn)
-            parts = path.strip("/").split("/")[1:]
-            payload, status = self.route(conn, method, parts, parse_qs(parsed.query), data)
-            conn.commit()
-            self.send_json(payload, status, self.extra_headers)
         except ApiError as exc:
-            conn.rollback()
-            self.send_json({"error": exc.message}, exc.status)
-        except sqlite3.IntegrityError:
-            conn.rollback()
-            self.send_json({"error": "Operația încalcă o constrângere a bazei de date (valoare duplicată sau înregistrare folosită în altă parte)."}, 409)
-        except (sqlite3.Error, ValueError) as exc:
-            conn.rollback()
-            self.send_json({"error": str(exc)}, 400)
-        finally:
-            conn.close()
+            return self.send_json({"error": exc.message}, exc.status)
+        parts = path.strip("/").split("/")[1:]
+        # Etapa 4: o singură conexiune, folosită pe rând de cereri (vezi DB_LOCK). Corpul cererii a fost
+        # citit mai sus și răspunsul se trimite mai jos, în afara blocării, ca un client lent să nu țină baza ocupată.
+        with DB_LOCK:
+            conn = shared_db()
+            try:
+                self.user = self.load_user(conn)
+                payload, status = self.route(conn, method, parts, parse_qs(parsed.query), data)
+                conn.commit()
+            except ApiError as exc:
+                payload, status = {"error": exc.message}, exc.status
+            except sqlite3.IntegrityError:
+                payload, status = {"error": "Operația încalcă o constrângere a bazei de date (valoare duplicată sau înregistrare folosită în altă parte)."}, 409
+            except (sqlite3.Error, ValueError) as exc:
+                payload, status = {"error": str(exc)}, 400
+            finally:
+                if conn.in_transaction:
+                    conn.rollback()
+        headers = self.extra_headers if 200 <= status < 300 else []
+        self.send_json(payload, status, headers)
 
     def route(self, conn: sqlite3.Connection, method: str, parts: List[str], params: Dict[str, List[str]], data: Dict[str, Any]) -> Tuple[object, int]:
         n = len(parts)
@@ -410,7 +474,11 @@ class Handler(BaseHTTPRequestHandler):
         raw_category = params.get("category", [""])[0]
         cat_id = int(raw_category) if raw_category.isdigit() else None
         include_drafts = params.get("all", [""])[0] == "1" and self.is_staff()
-        rows = article_rows(conn, q, cat_id, include_drafts)
+        # Etapa 4: paginare, ca o cerere să nu întoarcă mii de articole deodată.
+        raw_limit, raw_offset = params.get("limit", [""])[0], params.get("offset", [""])[0]
+        limit = min(int(raw_limit), MAX_LIST_LIMIT) if raw_limit.isdigit() and int(raw_limit) > 0 else LIST_LIMIT
+        offset = int(raw_offset) if raw_offset.isdigit() else 0
+        rows = article_rows(conn, q, cat_id, include_drafts, limit=limit, offset=offset)
         for row in rows:
             row["can_edit"] = self.can_edit_article(row["author_id"])
         return rows
@@ -685,6 +753,13 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
 
+class Server(ThreadingHTTPServer):
+    # Etapa 4: coada implicită a socket-ului are doar 5 locuri; la zeci de utilizatori simultani
+    # conexiunile în plus erau respinse („connection reset”). Mărim coada.
+    request_queue_size = 128
+    daemon_threads = True
+
+
 def find_free_port(start: int) -> int:
     for port in range(start, start + 20):
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
@@ -701,11 +776,19 @@ def main() -> None:
     parser.add_argument("--reset", action="store_true", help="recreează baza locală cu datele demonstrative")
     parser.add_argument("--port", type=int, default=DEFAULT_PORT, help="portul serverului (implicit 8765)")
     parser.add_argument("--no-browser", action="store_true", help="nu deschide automat browserul")
+    parser.add_argument("--db", help="calea către altă bază SQLite (implicit data/sport_articles.sqlite3)")
+    parser.add_argument("--fara-indecsi", action="store_true", help="etapa 4: pornește fără indecșii de performanță, pentru comparație")
     args = parser.parse_args()
 
-    init_db(reset=args.reset)
+    global DB_PATH
+    if args.db:
+        DB_PATH = Path(args.db).resolve()
+
+    init_db(reset=args.reset, without_indexes=args.fara_indecsi)
+    if args.fara_indecsi:
+        print("ATENTIE: serverul ruleaza FARA indecsii de performanta (mod de comparatie, etapa 4).")
     port = find_free_port(args.port)
-    server = ThreadingHTTPServer((HOST, port), Handler)
+    server = Server((HOST, port), Handler)
     url = "http://{}:{}".format(HOST, port)
     print("Tribuna ruleaza la " + url)
     print("Conturi demo: admin@demo.local / admin123, editor@demo.local / editor123, cititor1@demo.local / cititor123")

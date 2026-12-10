@@ -184,7 +184,8 @@ function showArticleForm(article = null) {
 }
 
 async function editArticle(id) {
-  const article = state.articles.find(item => item.article_id === id) || (await api(`/api/articles/${id}`)).article;
+  // Lista nu mai conține textul complet (etapa 4), așa că formularul îl cere separat.
+  const article = (await api(`/api/articles/${id}`)).article;
   showArticleForm(article);
 }
 
