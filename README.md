@@ -1,7 +1,7 @@
 # 🏟️ Tribuna: site de articole sportive
 
 > Proiect pentru disciplina **Baze de date avansate**
-> Student: **Florin** ([@Florin237](https://github.com/Florin237)) · Etape realizate: **0, 1, 2, 3**
+> Student: **Florin** ([@Florin237](https://github.com/Florin237)) · Etape realizate: **0, 1, 2, 3, 4**
 
 **Tribuna** este o publicație online de articole sportive: reportaje, analize și interviuri despre fotbal, tenis, baschet și sporturile de iarnă. Vizitatorii citesc articolele, cititorii cu cont comentează și reacționează, editorii scriu și publică articole, iar administratorul gestionează conturile și rolurile.
 
@@ -19,7 +19,7 @@
 | ✅ | **1. Modelare** | minimum 6 tabele, relații, fixtures | **9 tabele** în [`schema.sql`](schema.sql), relații 1:N și M:N, chei unice și `CHECK`; date de test în [`fixtures.py`](fixtures.py) ([diagrama](DOCUMENTATIE.md#1-modelarea-datelor)) |
 | ✅ | **2. CRUD** | operații CRUD, descrierea paginilor | creare, citire, modificare și ștergere pentru articole, categorii, comentarii și utilizatori; căutare și filtrare ([paginile](DOCUMENTATIE.md#2-crud-și-paginile-aplicației)) |
 | ✅ | **3. Autentificare** | autentificare, minimum 3 roluri | login, creare cont, logout, parole hash-uite PBKDF2, sesiuni în baza de date; rolurile **administrator**, **editor**, **cititor** ([detalii](DOCUMENTATIE.md#3-autentificare-și-roluri)) |
-| ⏳ | 4. Performanță | indecși, load test | urmează |
+| ✅ | **4. Performanță** | indecși, load test | **10 indecși** (pagina principală: 3,8 s → 0,2 ms pe 20.000 articole), paginare, conexiune comună; load test cu 50 de utilizatori simultani: ~600 cereri/s, 0 erori ([detalii](DOCUMENTATIE.md#4-performanță)) |
 | ⏳ | 5. Rapoarte | PDF, CSV sau Excel | urmează |
 | ⏳ | 6. Susținere | prezentare finală | urmează |
 
@@ -103,6 +103,26 @@ Diagrama entitate-relație completă este în [DOCUMENTATIE.md](DOCUMENTATIE.md#
 
 ---
 
+## ⚡ Performanță
+
+Pe o bază de test cu 20.000 de articole și 200.000 de comentarii:
+
+| Interogare | Fără indecși | Cu indecși |
+|---|---:|---:|
+| Pagina principală (ultimele 50 de articole) | 3,8 s | 0,2 ms |
+| Utilizatori și roluri (cu nr. de articole și comentarii) | 30 s | 7 ms |
+| Load test, 20 de utilizatori simultani | 0,6 cereri/s, 52% erori | 622 cereri/s, 0 erori |
+
+```bash
+python performanta/genereaza_date.py           # creează baza mare de test
+python performanta/test_indecsi.py             # compară interogările fără / cu indecși
+python performanta/load_test.py                # load test (adaugă --fara-indecsi pentru comparație)
+```
+
+Explicațiile complete sunt în [DOCUMENTATIE.md](DOCUMENTATIE.md#4-performanță).
+
+---
+
 ## 📁 Structura proiectului
 
 ```
@@ -114,11 +134,16 @@ articole-sportive-bd2/
 │   ├── index.html       # paginile site-ului
 │   ├── app.js           # logica din browser
 │   └── styles.css       # aspectul
+├── performanta/
+│   ├── genereaza_date.py   # baza mare de test (20.000 articole, 200.000 comentarii)
+│   ├── test_indecsi.py     # timpi + EXPLAIN QUERY PLAN, fără și cu indecși
+│   ├── load_test.py        # utilizatori simultani: cereri/s, p50 / p95 / p99
+│   └── rezultate-*.md      # rezultatele măsurătorilor
 ├── data/                # baza SQLite, creată local la prima pornire
 ├── docs/capturi/        # capturile de ecran din acest README
 ├── start-windows.bat    # pornire cu dublu-click pe Windows
 ├── start-mac-linux.sh   # pornire pe macOS / Linux
-├── DOCUMENTATIE.md      # documentul de prezentare (etapele 0–3)
+├── DOCUMENTATIE.md      # documentul de prezentare (etapele 0–4)
 └── DEMO.md              # pașii pentru demonstrația la verificare
 ```
 
