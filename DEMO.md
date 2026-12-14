@@ -49,6 +49,38 @@ Pregătire, înainte de prezentare (o singură dată): `python performanta/gener
 5. Rulează `python performanta/load_test.py --durata 10 --fara-indecsi` și arată că, fără indecși, cererile ajung la zeci de secunde și apar erori de timeout (sau arată direct rezultatul din `performanta/rezultate-load-test.md`).
 6. Povestește problema găsită de load test: cu mai mulți utilizatori debitul scădea (99 cereri/s la 20 de utilizatori), iar după folosirea unei singure conexiuni, pe rând, a ajuns la ~600 cereri/s.
 
+## 5. Rapoarte
+
+1. Autentificat ca **administrator**, deschide **Panou editorial → Rapoarte**. Arată cele 5 rapoarte și spune că fiecare este o interogare SQL de agregare.
+2. Apasă **Previzualizează** la **Statistici pe categorii**. Arată rândul TOTAL și categoria „Sporturi de iarnă”, care apare cu 0 articole publicate datorită `LEFT JOIN`.
+3. Descarcă raportul în **PDF** și deschide-l (antet, rânduri alternante, total, număr de pagină).
+4. Descarcă **Activitatea autorilor** în **Excel**: arată antetul fix, filtrele de pe coloane și că în rândul TOTAL sunt formule `=SUM(...)`.
+5. Descarcă **Clasamentul articolelor** în **CSV** și deschide-l în Excel: diacriticele apar corect, iar coloanele sunt separate.
+6. Deschide `rapoarte.py` și arată interogarea de la `categorii`. Explică de ce comentariile și reacțiile se numără întâi pe articol, în subinterogări: un `JOIN` direct cu ambele tabele ar înmulți rândurile și ar umfla sumele.
+7. Ieși și intră ca **editor**: raportul „Utilizatori și activitate” nu apare, iar adresa `/api/reports/utilizatori.csv` răspunde cu 403. Ca **cititor**, pagina de rapoarte nu este accesibilă deloc.
+
+## 6. Susținerea finală (aproximativ 10 minute)
+
+Pregătire: pornește aplicația cu `python app.py --reset` și deschide `prezentare/prezentare.html` într-un tab separat (tasta **P** pentru ecran complet). Dacă proiectorul nu merge cu HTML-ul, folosește `prezentare/Tribuna-prezentare.pdf`.
+
+| Timp | Ce prezinți | Slide / aplicație |
+|---|---|---|
+| 1 min | tema, utilizatorii și etapele realizate | slide-urile 1–3 |
+| 1,5 min | modelul de date: 9 tabele, relații, constrângeri | slide 4, apoi **Modelul datelor** în aplicație |
+| 2 min | CRUD și roluri: demonstrație live cu cititor, editor, administrator (pașii de la etapele 2 și 3) | slide-urile 5–6, aplicația |
+| 1,5 min | performanța: indecși și load test, cu cifrele din tabel | slide 7, `performanta/rezultate-indecsi.md` |
+| 2 min | rapoartele: previzualizare și descărcare în cele 3 formate | slide-urile 8–9, aplicația |
+| 1 min | arhitectura și concluziile | slide-urile 10–12 |
+| restul | întrebări | |
+
+Întrebări posibile și răspunsuri scurte:
+
+- *De ce SQLite?* Nu are nevoie de server separat, deci proiectul pornește oriunde cu Python. Pentru mulți scriitori simultani aș trece pe PostgreSQL; schema s-ar păstra aproape identic.
+- *Cum previi SQL injection?* Toate interogările folosesc parametri (`?`), valorile utilizatorului nu sunt lipite în textul SQL.
+- *De ce nu salvezi tokenul de sesiune în clar?* Dacă baza ar fi copiată, hash-urile SHA-256 nu pot fi folosite ca să intri în conturi.
+- *De ce un index pe `reactions(article_id)` dacă există deja `UNIQUE(user_id, article_id, kind)`?* Un index compus ajută doar când căutarea începe cu prima lui coloană (`user_id`).
+- *Cum ai generat Excel și PDF fără biblioteci?* `.xlsx` este o arhivă ZIP cu fișiere XML; PDF-ul este un fișier text cu obiecte (pagini, fonturi, conținut) scris direct din Python.
+
 ## Matricea drepturilor
 
 | Acțiune | vizitator | cititor | editor | administrator |
@@ -60,5 +92,6 @@ Pregătire, înainte de prezentare (o singură dată): `python performanta/gener
 | Editează și șterge articole | | | doar ale lui | toate |
 | Șterge comentariile altora (moderare) | | | ✓ | ✓ |
 | Gestionează utilizatorii și rolurile | | | | ✓ |
+| Vede și descarcă rapoartele | | | ✓ (fără raportul de utilizatori) | ✓ |
 
 Drepturile sunt verificate pe server, în `app.py`. Interfața doar ascunde butoanele pe care rolul nu le poate folosi.

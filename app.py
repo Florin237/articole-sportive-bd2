@@ -36,6 +36,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, unquote, urlparse
 
 import fixtures
+import rapoarte
 
 ROOT = Path(__file__).resolve().parent
 STATIC = ROOT / "static"
@@ -231,6 +232,13 @@ def article_rows(conn: sqlite3.Connection, query: str = "", category_id: Optiona
 
 # ---------------------------------------------------------------- server HTTP
 
+class FileDownload:
+    """Răspuns de tip fișier (rapoartele din etapa 5), trimis în locul unui JSON."""
+
+    def __init__(self, data: bytes, content_type: str, filename: str) -> None:
+        self.data, self.content_type, self.filename = data, content_type, filename
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "TribunaBD2/2.0"
 
@@ -248,6 +256,15 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header(name, value)
         self.end_headers()
         self.wfile.write(data)
+
+    def send_file(self, download: "FileDownload") -> None:
+        self.send_response(200)
+        self.send_header("Content-Type", download.content_type)
+        self.send_header("Content-Length", str(len(download.data)))
+        self.send_header("Content-Disposition", 'attachment; filename="{}"'.format(download.filename))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(download.data)
 
     def read_json(self) -> Dict[str, Any]:
         length = int(self.headers.get("Content-Length") or 0)
@@ -360,6 +377,8 @@ class Handler(BaseHTTPRequestHandler):
                 if conn.in_transaction:
                     conn.rollback()
         headers = self.extra_headers if 200 <= status < 300 else []
+        if isinstance(payload, FileDownload):
+            return self.send_file(payload)
         self.send_json(payload, status, headers)
 
     def route(self, conn: sqlite3.Connection, method: str, parts: List[str], params: Dict[str, List[str]], data: Dict[str, Any]) -> Tuple[object, int]:
@@ -402,6 +421,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.update_comment(conn, item_id, data), 200
             if method == "DELETE":
                 return self.delete_comment(conn, item_id), 200
+        if res == "reports" and method == "GET":
+            return self.reports_route(conn, parts[1] if n == 2 else None), 200
         if res == "roles" and n == 1 and method == "GET":
             self.require_role(ADMIN)
             return [dict(r) for r in conn.execute("SELECT role_id, name, description FROM roles ORDER BY role_id")], 200
@@ -722,6 +743,29 @@ class Handler(BaseHTTPRequestHandler):
         if cur.rowcount == 0:
             raise ApiError("Utilizatorul nu a fost găsit.", 404)
         return {"deleted": True}
+
+    # --- etapa 5: rapoarte (/api/reports, /api/reports/<nume>, /api/reports/<nume>.<csv|xlsx|pdf>)
+    def reports_route(self, conn: sqlite3.Connection, target: Optional[str]) -> object:
+        user = self.require_role(*STAFF)
+        if target is None:
+            return rapoarte.available_reports(user["role"])
+        name, _, fmt = target.partition(".")
+        spec = rapoarte.REPORTS.get(name)
+        if spec is None:
+            raise ApiError("Raportul nu există.", 404)
+        if user["role"] not in spec["roles"]:
+            raise ApiError("Rolul tău ({}) nu are acces la acest raport.".format(user["role"]), 403)
+        if not fmt:
+            # Previzualizare în pagină: primele rânduri, ca JSON.
+            spec, rows = rapoarte.run_report(conn, name)
+            return {"name": name, "title": spec["title"], "description": spec["description"],
+                    "columns": [{"label": label, "type": kind} for _, label, kind in spec["columns"]],
+                    "rows": rows[:100], "total_rows": len(rows), "totals": rapoarte.totals_row(spec, rows)}
+        if fmt not in rapoarte.FORMATS:
+            raise ApiError("Format necunoscut. Folosește csv, xlsx sau pdf.", 400)
+        generated_by = "{} ({})".format(user["display_name"], user["role"])
+        data, content_type, filename = rapoarte.export(conn, name, fmt, generated_by)
+        return FileDownload(data, content_type, filename)
 
     # --- statistici pentru pagina „Modelul datelor”
     @staticmethod

@@ -33,7 +33,7 @@ function renderAuth() {
     ? "Ești administrator: gestionezi tot conținutul, categoriile și conturile utilizatorilor."
     : "Ești editor: scrii și editezi articolele tale, gestionezi categoriile și moderezi comentariile.";
   // dacă utilizatorul a pierdut drepturile, îl scoatem din zona protejată
-  const needsStaff = state.adminView || ["admin", "categories", "model", "users"].includes(state.page);
+  const needsStaff = state.adminView || ["admin", "categories", "model", "users", "reports"].includes(state.page);
   if ((needsStaff && !isStaff()) || (state.page === "users" && !isAdmin())) {
     $("#category-filter").value = "";
     switchPage("articles", false);
@@ -310,19 +310,53 @@ async function deleteUser(id) {
   catch (error) { toast(error.message); }
 }
 
+// ------------------------------------------------------------------ rapoarte (etapa 5)
+async function loadReports() {
+  const reports = await api("/api/reports");
+  $("#report-list").innerHTML = reports.map(report => `
+    <article class="report-card ${state.report === report.name ? "active" : ""}">
+      <div><h3>${esc(report.title)}</h3><p>${esc(report.description)}</p></div>
+      <div class="report-actions"><button class="button button-quiet small-button" data-report="${report.name}">Previzualizează</button>${downloadLinks(report.name)}</div>
+    </article>`).join("");
+  $$("[data-report]").forEach(button => button.addEventListener("click", () => showReport(button.dataset.report).catch(error => toast(error.message))));
+  if (state.report && reports.some(r => r.name === state.report)) await showReport(state.report);
+  else $("#report-preview").classList.add("hidden");
+}
+
+function downloadLinks(name) {
+  return ["csv", "xlsx", "pdf"].map(fmt => `<a class="download-link" href="/api/reports/${name}.${fmt}" download>${fmt === "xlsx" ? "Excel" : fmt.toUpperCase()}</a>`).join("");
+}
+
+async function showReport(name) {
+  const data = await api(`/api/reports/${name}`);
+  state.report = name;
+  $$(".report-card").forEach(card => card.classList.toggle("active", !!card.querySelector(`[data-report='${name}']`)));
+  const cell = (value, col) => col.type === "dec" && value !== null && value !== "" ? Number(value).toFixed(2).replace(".", ",") : esc(value ?? "");
+  const align = col => col.type === "text" ? "" : ' class="num"';
+  $("#report-title").textContent = data.title;
+  $("#report-meta").textContent = `${data.total_rows} rânduri${data.total_rows > data.rows.length ? ` · se văd primele ${data.rows.length}, fișierele descărcate le conțin pe toate` : ""}`;
+  $("#report-downloads").innerHTML = downloadLinks(name);
+  $("#report-head").innerHTML = `<tr>${data.columns.map(col => `<th${align(col)}>${esc(col.label)}</th>`).join("")}</tr>`;
+  $("#report-body").innerHTML = data.rows.map(row => `<tr>${row.map((value, i) => `<td${align(data.columns[i])}>${cell(value, data.columns[i])}</td>`).join("")}</tr>`).join("")
+    || `<tr><td colspan="${data.columns.length}">Nu există date pentru acest raport.</td></tr>`;
+  $("#report-foot").innerHTML = data.totals ? `<tr>${data.totals.map((value, i) => `<td${align(data.columns[i])}>${cell(value, data.columns[i])}</td>`).join("")}</tr>` : "";
+  $("#report-preview").classList.remove("hidden");
+}
+
 // ------------------------------------------------------------------ navigare
 function switchPage(name, adminMode = state.adminView) {
   if (adminMode && !isStaff()) { openLogin("Panoul editorial este disponibil doar pentru editori și administratori."); name = "articles"; adminMode = false; }
   if (name === "users" && !isAdmin()) { toast("Doar administratorul poate gestiona utilizatorii."); name = "admin"; }
   state.adminView = adminMode; state.page = name;
   $$(".main-nav .nav-link").forEach(button => button.classList.toggle("active", (button.dataset.page === "admin" && adminMode) || (button.dataset.page === "articles" && name === "articles" && !adminMode && !button.dataset.categoryName)));
-  ["articles", "categories", "model", "admin", "users"].forEach(page => $(`#page-${page}`).classList.toggle("hidden", name !== page));
+  ["articles", "categories", "model", "admin", "users", "reports"].forEach(page => $(`#page-${page}`).classList.toggle("hidden", name !== page));
   $("#new-article").classList.toggle("hidden", !(adminMode && name === "articles"));
   $("#new-category").classList.toggle("hidden", !(adminMode && name === "categories"));
   $("#articles-title").textContent = adminMode ? "Articolele redacției" : "Ultimele articole";
   $("#articles-eyebrow").textContent = adminMode ? (isAdmin() ? "GESTIONARE EDITORIALĂ · TOATE ARTICOLELE" : "GESTIONARE EDITORIALĂ · POȚI EDITA ARTICOLELE TALE") : "DIN LUMEA SPORTULUI";
   renderArticles(); renderCategories();
   if (name === "users") loadUsers().catch(error => toast(error.message));
+  if (name === "reports") { $("#report-list").innerHTML = ""; $("#report-preview").classList.add("hidden"); loadReports().catch(error => toast(error.message)); }
   window.scrollTo({top:0, behavior:"smooth"});
 }
 
@@ -341,7 +375,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     switchPage(button.dataset.adminPage, true);
     refresh().catch(error => toast(error.message));
   }));
-  $$("#page-categories [data-page='admin'], #page-model [data-page='admin'], #page-users [data-page='admin']").forEach(button => button.addEventListener("click", () => switchPage("admin", true)));
+  $$("#page-categories [data-page='admin'], #page-model [data-page='admin'], #page-users [data-page='admin'], #page-reports [data-page='admin']").forEach(button => button.addEventListener("click", () => switchPage("admin", true)));
   $("#page-admin [data-page='articles']").addEventListener("click", () => { $("#category-filter").value = ""; switchPage("articles", false); refresh().catch(error => toast(error.message)); });
   $("#explore-articles").addEventListener("click", () => $("#page-articles").scrollIntoView({behavior:"smooth"}));
   $("#new-article").addEventListener("click", () => showArticleForm());

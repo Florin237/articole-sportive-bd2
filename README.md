@@ -1,7 +1,7 @@
 # 🏟️ Tribuna: site de articole sportive
 
 > Proiect pentru disciplina **Baze de date avansate**
-> Student: **Florin** ([@Florin237](https://github.com/Florin237)) · Etape realizate: **0, 1, 2, 3, 4**
+> Student: **Florin** ([@Florin237](https://github.com/Florin237)) · Etape realizate: **toate (0–6)**
 
 **Tribuna** este o publicație online de articole sportive: reportaje, analize și interviuri despre fotbal, tenis, baschet și sporturile de iarnă. Vizitatorii citesc articolele, cititorii cu cont comentează și reacționează, editorii scriu și publică articole, iar administratorul gestionează conturile și rolurile.
 
@@ -20,8 +20,8 @@
 | ✅ | **2. CRUD** | operații CRUD, descrierea paginilor | creare, citire, modificare și ștergere pentru articole, categorii, comentarii și utilizatori; căutare și filtrare ([paginile](DOCUMENTATIE.md#2-crud-și-paginile-aplicației)) |
 | ✅ | **3. Autentificare** | autentificare, minimum 3 roluri | login, creare cont, logout, parole hash-uite PBKDF2, sesiuni în baza de date; rolurile **administrator**, **editor**, **cititor** ([detalii](DOCUMENTATIE.md#3-autentificare-și-roluri)) |
 | ✅ | **4. Performanță** | indecși, load test | **10 indecși** (pagina principală: 3,8 s → 0,2 ms pe 20.000 articole), paginare, conexiune comună; load test cu 50 de utilizatori simultani: ~600 cereri/s, 0 erori ([detalii](DOCUMENTATIE.md#4-performanță)) |
-| ⏳ | 5. Rapoarte | PDF, CSV sau Excel | urmează |
-| ⏳ | 6. Susținere | prezentare finală | urmează |
+| ✅ | **5. Rapoarte** | PDF, CSV sau Excel | **5 rapoarte** SQL (JOIN, GROUP BY, agregări), fiecare descărcabil în **CSV, Excel și PDF**, din Panou editorial → Rapoarte ([detalii](DOCUMENTATIE.md#5-rapoarte)) |
+| ✅ | **6. Susținere** | prezentare finală | slide-uri în [`prezentare/`](prezentare/) (HTML + [PDF](prezentare/Tribuna-prezentare.pdf)) și ghidul demonstrației în [DEMO.md](DEMO.md) ([detalii](DOCUMENTATIE.md#6-susținere)) |
 
 ---
 
@@ -123,6 +123,22 @@ Explicațiile complete sunt în [DOCUMENTATIE.md](DOCUMENTATIE.md#4-performanț�
 
 ---
 
+## 📊 Rapoarte
+
+În **Panou editorial → Rapoarte** (editor și administrator) se previzualizează și se descarcă 5 rapoarte: clasamentul articolelor, statistici pe categorii, activitatea autorilor, publicări pe luni și (doar administrator) utilizatori și activitate. Fiecare se descarcă în **CSV**, **Excel (.xlsx)** sau **PDF**, generate fără biblioteci externe.
+
+![Rapoarte](docs/capturi/rapoarte.png)
+
+Exemple de fișiere: [`docs/rapoarte-exemplu/`](docs/rapoarte-exemplu/).
+
+---
+
+## 🎤 Prezentarea finală
+
+Deschide [`prezentare/prezentare.html`](prezentare/prezentare.html) în browser și apasă **P** pentru modul prezentare (← → pentru slide-uri). Varianta PDF: [`prezentare/Tribuna-prezentare.pdf`](prezentare/Tribuna-prezentare.pdf). Pașii demonstrației live sunt în [DEMO.md](DEMO.md).
+
+---
+
 ## 📁 Structura proiectului
 
 ```
@@ -130,6 +146,7 @@ articole-sportive-bd2/
 ├── app.py               # serverul web, API-ul, autentificarea și verificarea rolurilor
 ├── schema.sql           # cele 9 tabele, cheile și constrângerile
 ├── fixtures.py          # datele de test (roluri, utilizatori, articole, comentarii...)
+├── rapoarte.py          # etapa 5: rapoartele SQL și exportul în CSV, Excel și PDF
 ├── static/
 │   ├── index.html       # paginile site-ului
 │   ├── app.js           # logica din browser
@@ -141,9 +158,11 @@ articole-sportive-bd2/
 │   └── rezultate-*.md      # rezultatele măsurătorilor
 ├── data/                # baza SQLite, creată local la prima pornire
 ├── docs/capturi/        # capturile de ecran din acest README
+├── docs/rapoarte-exemplu/  # exemple de rapoarte exportate (PDF, Excel, CSV)
+├── prezentare/          # slide-urile pentru susținere (HTML + PDF)
 ├── start-windows.bat    # pornire cu dublu-click pe Windows
 ├── start-mac-linux.sh   # pornire pe macOS / Linux
-├── DOCUMENTATIE.md      # documentul de prezentare (etapele 0–4)
+├── DOCUMENTATIE.md      # documentul de prezentare (etapele 0–6)
 └── DEMO.md              # pașii pentru demonstrația la verificare
 ```
 
