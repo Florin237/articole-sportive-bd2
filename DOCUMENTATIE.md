@@ -1,6 +1,6 @@
 # Tribuna: documentul de prezentare
 
-Proiect pentru disciplina **Baze de date avansate**. Documentul se completează la fiecare etapă; secțiunile de mai jos acoperă etapele 0–4.
+Proiect pentru disciplina **Baze de date avansate**. Documentul se completează la fiecare etapă; secțiunile de mai jos acoperă toate etapele, 0–6.
 
 | Etapă | Cerință | Stare |
 |---|---|---|
@@ -9,8 +9,8 @@ Proiect pentru disciplina **Baze de date avansate**. Documentul se completează 
 | 2. CRUD | operații CRUD, descrierea paginilor | realizată |
 | 3. Autentificare | autentificare, minimum 3 roluri | realizată: administrator, editor, cititor |
 | 4. Performanță | indecși, load test | realizată: 10 indecși, load test cu până la 50 de utilizatori simultani |
-| 5. Rapoarte | PDF, CSV sau Excel | urmează |
-| 6. Susținere | prezentare finală | urmează |
+| 5. Rapoarte | PDF, CSV sau Excel | realizată: 5 rapoarte, fiecare exportabil în CSV, Excel și PDF |
+| 6. Susținere | prezentare finală | realizată: slide-uri (HTML și PDF) și ghidul demonstrației |
 
 ---
 
@@ -170,6 +170,7 @@ Toate interogările folosesc parametri (`?`), deci valorile introduse de utiliza
 | **Articolele redacției** | editor, administrator | toate articolele, inclusiv ciornele; Articol nou, Editează, Șterge |
 | **Categorii sportive** | editor, administrator | lista categoriilor cu numărul de articole; adăugare, editare, ștergere |
 | **Modelul datelor** | editor, administrator | cele 9 tabele, cheile, relațiile și numărul de rânduri din fiecare tabel |
+| **Rapoarte** | editor, administrator | 5 rapoarte cu previzualizare și descărcare în CSV, Excel și PDF (raportul de utilizatori doar pentru administrator) |
 | **Utilizatori și roluri** | administrator | tabelul conturilor; creare, schimbare de rol, dezactivare, resetare parolă, ștergere |
 
 ---
@@ -196,6 +197,7 @@ Toate interogările folosesc parametri (`?`), deci valorile introduse de utiliza
 | Editează și șterge articole | | | doar ale lui | toate |
 | Șterge comentariile altora (moderare) | | | ✓ | ✓ |
 | Gestionează utilizatorii și rolurile | | | | ✓ |
+| Vede și descarcă rapoartele (etapa 5) | | | ✓ (fără raportul de utilizatori) | ✓ |
 
 Drepturile sunt verificate **pe server** (`require_login`, `require_role` și `can_edit_article` din `app.py`); interfața doar ascunde butoanele nepermise. O cerere fără sesiune primește `401`, iar una cu un rol nepotrivit primește `403`.
 
@@ -342,6 +344,83 @@ python performanta/load_test.py --utilizatori 50
 ```
 
 Site-ul se poate porni și pe baza mare, ca să se vadă în browser: `python app.py --db data/performanta.sqlite3` (conturi `test1@perf.local` … `test2000@perf.local`, parola `parola123`, plus conturile demo obișnuite).
+
+---
+
+## 5. Rapoarte
+
+Cerința etapei: **rapoarte în PDF, CSV sau Excel**. Aplicația oferă toate cele trei formate, pentru cinci rapoarte. Codul este în [`rapoarte.py`](rapoarte.py), iar pagina din site este **Panou editorial → Rapoarte**.
+
+![Pagina Rapoarte](docs/capturi/rapoarte.png)
+
+### Rapoartele
+
+| Raport | Ce arată | Ce folosește din SQL | Cine îl vede |
+|---|---|---|---|
+| **Clasamentul articolelor** | toate articolele, cu autorul, categoria, etichetele, comentariile vizibile și reacțiile, ordonate după reacții | `JOIN` pe 3 tabele, subinterogări corelate `COUNT(*)`, `GROUP_CONCAT` | editor, administrator |
+| **Statistici pe categorii** | articole publicate și ciorne, comentarii, reacții, ultima publicare, pe categorie + rândul TOTAL | `LEFT JOIN` (apar și categoriile fără articole), subinterogări cu `GROUP BY`, `SUM`, `MAX`, `COALESCE` | editor, administrator |
+| **Activitatea autorilor** | pentru fiecare autor: publicate, ciorne, comentarii și reacții primite, media de reacții pe articol | `GROUP BY` pe utilizator, `SUM(CASE ...)`, `NULLIF` (fără împărțire la zero), `ROUND` | editor, administrator |
+| **Publicări pe luni** | articolele publicate în fiecare lună, cu comentariile și reacțiile lor | `strftime('%Y-%m', ...)` și `GROUP BY` pe lună | editor, administrator |
+| **Utilizatori și activitate** | toate conturile, cu rolul, starea, articolele, comentariile, reacțiile și sesiunile active | 4 subinterogări corelate, sesiuni filtrate după `expires_at` | doar administrator |
+
+Exemplu, raportul pe categorii:
+
+```sql
+SELECT c.name AS categorie,
+       COALESCE(SUM(a.status = 'published'), 0) AS publicate,
+       COALESCE(SUM(a.status = 'draft'), 0)     AS ciorne,
+       COALESCE(SUM(cc.n), 0)                   AS comentarii,
+       COALESCE(SUM(rr.n), 0)                   AS reactii,
+       COALESCE(substr(MAX(a.published_at), 1, 10), '') AS ultima
+FROM categories c
+LEFT JOIN articles a ON a.category_id = c.category_id
+LEFT JOIN (SELECT article_id, COUNT(*) AS n FROM comments WHERE status = 'visible' GROUP BY article_id) cc
+       ON cc.article_id = a.article_id
+LEFT JOIN (SELECT article_id, COUNT(*) AS n FROM reactions GROUP BY article_id) rr
+       ON rr.article_id = a.article_id
+GROUP BY c.category_id
+ORDER BY publicate DESC, c.name;
+```
+
+Comentariile și reacțiile se numără întâi pe articol, în subinterogări, și abia apoi se adună pe categorie. Dacă s-ar face direct `JOIN` cu ambele tabele, fiecare comentariu s-ar înmulți cu fiecare reacție a aceluiași articol și sumele ar ieși greșite. Subinterogările folosesc indecșii din etapa 4 (`idx_comments_articol_status_data`, `idx_reactions_articol`).
+
+### Formatele de export
+
+Toate cele trei formate sunt generate doar cu biblioteca standard Python, deci nu trebuie instalat nimic:
+
+| Format | Cum se generează | Detalii |
+|---|---|---|
+| **CSV** | modulul `csv` | UTF-8 cu BOM (diacriticele apar corect în Excel), separator `;` ca în setările românești, zecimale cu virgulă, rândul TOTAL la final |
+| **Excel (.xlsx)** | un fișier `.xlsx` este o arhivă ZIP cu fișiere XML (standardul Office Open XML), scrisă cu `zipfile` | titlu, antet colorat și înghețat, filtre pe coloane, numere salvate ca numere, rândul TOTAL cu formule `=SUM(...)` |
+| **PDF** | documentul PDF este scris direct: pagini, text, dreptunghiuri, fontul standard Helvetica | A4 peisaj, antet pe fiecare pagină, rânduri alternante, „Pagina X din Y”, textul prea lung se scurtează cu „...”; maximum 2.000 de rânduri (CSV și Excel le conțin pe toate) |
+
+![Raport PDF](docs/capturi/raport-pdf.png)
+
+Exemple de fișiere generate: [`docs/rapoarte-exemplu/`](docs/rapoarte-exemplu/).
+
+### Rute și drepturi
+
+| Rută | Ce întoarce |
+|---|---|
+| `GET /api/reports` | lista rapoartelor la care are acces rolul curent |
+| `GET /api/reports/{raport}` | previzualizarea (primele 100 de rânduri, numărul total și rândul TOTAL), ca JSON |
+| `GET /api/reports/{raport}.csv` / `.xlsx` / `.pdf` | fișierul, descărcat cu numele `tribuna-{raport}-{data}.{format}` |
+
+Verificarea se face pe server: un vizitator primește `401`, un cititor `403`, iar editorul primește `403` la raportul de utilizatori, care conține emailuri. Antetul fiecărui fișier arată cine l-a generat și când.
+
+**Performanță.** Pe baza de test din etapa 4 (20.000 de articole, 200.000 de comentarii), cel mai mare raport (clasamentul celor 20.000 de articole) se generează în 0,2 s (CSV), 0,6 s (Excel) și 0,3 s (PDF). Rapoartele agregate durează sub 0,1 s.
+
+---
+
+## 6. Susținere
+
+Materialele pentru prezentarea finală sunt în folderul [`prezentare/`](prezentare/):
+
+- [`prezentare/prezentare.html`](prezentare/prezentare.html): 12 slide-uri, se deschid în orice browser, fără internet. Tasta **P** pornește modul prezentare pe tot ecranul (săgețile ← → schimbă slide-ul, **Esc** iese);
+- [`prezentare/Tribuna-prezentare.pdf`](prezentare/Tribuna-prezentare.pdf): aceleași slide-uri în PDF, ca rezervă;
+- [`DEMO.md`](DEMO.md): pașii demonstrației live pentru fiecare etapă și planul susținerii (aproximativ 10 minute).
+
+Structura prezentării: tema → modelul de date → CRUD → autentificare și roluri → performanță → rapoarte → arhitectură → demonstrație live → concluzii și îmbunătățiri viitoare (căutare cu `FTS5`, PostgreSQL pentru mai mulți scriitori simultani, rapoarte cu filtre pe perioadă).
 
 ---
 

@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tribuna · prezentarea finală (Baze de date 2)</title>
+<style>
+  :root{--navy:#0d1b2a;--navy2:#14283b;--ink:#182b3c;--muted:#6b7b89;--paper:#f6f7f4;--line:#e2e7e6;--orange:#f06a37;--teal:#318778;--mint:#dff0e8}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:#20262c;font-family:"Segoe UI",Manrope,"DM Sans",Arial,sans-serif;color:var(--ink)}
+  .deck{display:flex;flex-direction:column;align-items:center;gap:28px;padding:28px 0}
+  .slide{position:relative;width:1280px;height:720px;background:var(--paper);overflow:hidden;padding:64px 76px 56px;display:flex;flex-direction:column;flex-shrink:0}
+  .slide.dark{background:var(--navy);color:#fff}
+  .slide .num{position:absolute;right:40px;bottom:26px;font-size:13px;color:var(--muted);letter-spacing:.08em}
+  .slide .foot{position:absolute;left:76px;bottom:26px;font-size:13px;color:var(--muted);letter-spacing:.12em;font-weight:700}
+  .slide .foot b{color:var(--orange)}
+  .eyebrow{font-size:14px;font-weight:800;letter-spacing:.2em;color:var(--orange);text-transform:uppercase;margin-bottom:14px}
+  h1{font-size:76px;line-height:1.02;margin:0;letter-spacing:-.04em;font-weight:800}
+  h2{font-size:44px;line-height:1.1;margin:0 0 28px;letter-spacing:-.03em;font-weight:800}
+  h3{font-size:21px;margin:0 0 10px;font-weight:800}
+  p,li{font-size:20px;line-height:1.5}
+  ul{margin:0;padding-left:24px}li{margin:4px 0}
+  .muted{color:var(--muted)}
+  .lead{font-size:24px;line-height:1.5;max-width:900px}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:40px;flex:1;min-height:0}
+  .cols-3{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+  .card{background:#fff;border:1px solid var(--line);padding:22px 24px}
+  .card.accent{border-top:4px solid var(--orange)}
+  .card p,.card li{font-size:17px;margin:0}
+  .shot{width:100%;border:1px solid var(--line);box-shadow:0 16px 40px rgba(13,27,42,.14);display:block}
+  table{border-collapse:collapse;width:100%;font-size:17px;background:#fff}
+  th{background:var(--navy);color:#fff;text-align:left;padding:10px 14px;font-size:14px;letter-spacing:.06em}
+  td{padding:9px 14px;border-bottom:1px solid var(--line)}
+  td.n,th.n{text-align:right}
+  .big{font-size:64px;font-weight:800;letter-spacing:-.03em;color:var(--orange);line-height:1}
+  .pill{display:inline-block;padding:5px 12px;font-size:14px;font-weight:800;border-radius:30px;background:var(--mint);color:var(--teal);margin:0 6px 6px 0}
+  code,pre{font-family:Consolas,"Cascadia Mono",Menlo,monospace}
+  pre{background:var(--navy);color:#e6edf2;padding:20px 22px;font-size:15px;line-height:1.5;margin:0;white-space:pre-wrap}
+  pre .k{color:#f49a72;font-weight:700}
+  .steps{display:grid;grid-template-columns:repeat(7,1fr);gap:12px;margin-top:10px}
+  .step{background:#fff;border:1px solid var(--line);padding:18px 14px;text-align:center}
+  .step i{display:grid;place-items:center;width:46px;height:46px;margin:0 auto 12px;border-radius:50%;background:var(--navy);color:#fff;font-style:normal;font-weight:800;font-size:20px}
+  .step b{display:block;font-size:17px}
+  .step span{display:block;font-size:13px;color:var(--muted);margin-top:6px;line-height:1.35}
+  .step em{display:block;margin-top:10px;font-style:normal;color:var(--teal);font-weight:800;font-size:14px}
+  .step.done i{background:var(--teal)}
+  .schema{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .tbl{background:#fff;border:1px solid var(--line);padding:12px 14px;font-size:14px;line-height:1.45}
+  .tbl b{display:block;font-size:16px;margin-bottom:4px}
+  .tbl.hl{border-left:4px solid var(--orange)}
+  .tbl.auth{border-left:4px solid var(--teal)}
+  .brand{display:flex;align-items:center;gap:16px;font-weight:800;letter-spacing:.14em;font-size:20px}
+  .brand i{width:54px;height:54px;background:var(--orange);color:var(--navy);display:grid;place-items:center;font-style:normal;font-size:32px;clip-path:polygon(0 0,100% 0,100% 78%,78% 100%,0 100%)}
+  .ring{position:absolute;right:-120px;top:-80px;width:620px;height:620px;border-radius:50%;border:1px solid rgba(255,255,255,.1);box-shadow:0 0 0 60px rgba(255,255,255,.03),0 0 0 130px rgba(255,255,255,.02)}
+  .help{position:fixed;right:14px;bottom:10px;color:#9aa6b1;font-size:12px}
+  /* mod prezentare: un slide pe ecran, scalat la fereastră */
+  body.present{overflow:hidden;background:#000}
+  body.present .deck{display:block;padding:0}
+  body.present .slide{display:none;position:fixed;left:50%;top:50%;transform-origin:center;transform:translate(-50%,-50%) scale(var(--s,1))}
+  body.present .slide.active{display:flex}
+  body.present .help{display:none}
+  @media print{
+    @page{size:1280px 720px;margin:0}
+    html,body{background:#fff}
+    .deck{padding:0;gap:0;display:block}
+    .slide{page-break-after:always;break-after:page}
+    .help{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="deck">
+
+<!-- 1 -->
+<section class="slide dark">
+  <div class="ring"></div>
+  <div class="brand"><i>T</i>TRIBUNA<span style="color:var(--orange)">.</span></div>
+  <div style="margin-top:auto">
+    <div class="eyebrow">Proiect · Baze de date avansate</div>
+    <h1>Tribuna: publicație online<br>de <span style="color:#f0885f">articole sportive</span></h1>
+    <p class="lead" style="color:#bac6cf;margin-top:22px">Site complet, cu bază de date relațională SQLite: modelare, CRUD, autentificare cu roluri, performanță și rapoarte.</p>
+  </div>
+  <p style="margin:34px 0 0;color:#bac6cf;font-size:18px"><b style="color:#fff">Florin</b> · github.com/Florin237/articole-sportive-bd2</p>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="eyebrow">Etapele proiectului</div>
+  <h2>Toate cele 7 etape sunt îndeplinite</h2>
+  <div class="steps">
+    <div class="step done"><i>0</i><b>Tema</b><span>documentul: domeniul temei</span><em>✓ publicație sportivă</em></div>
+    <div class="step done"><i>1</i><b>Modelare</b><span>min. 6 tabele, relații, fixtures</span><em>✓ 9 tabele</em></div>
+    <div class="step done"><i>2</i><b>CRUD</b><span>operații CRUD, descrierea paginilor</span><em>✓ 6 entități</em></div>
+    <div class="step done"><i>3</i><b>Autentificare</b><span>autentificare, min. 3 roluri</span><em>✓ 3 roluri</em></div>
+    <div class="step done"><i>4</i><b>Performanță</b><span>indecși, load test</span><em>✓ 10 indecși</em></div>
+    <div class="step done"><i>5</i><b>Rapoarte</b><span>PDF, CSV sau Excel</span><em>✓ toate 3 formatele</em></div>
+    <div class="step done" style="border-color:var(--orange)"><i style="background:var(--orange)">6</i><b>Susținere</b><span>prezentare finală</span><em>✓ această prezentare</em></div>
+  </div>
+  <p class="muted" style="margin-top:34px">Documentul de prezentare (DOCUMENTATIE.md) a fost completat la fiecare etapă, iar cerințele etapelor anterioare au rămas îndeplinite.</p>
+  <div class="foot">TRIBUNA<b>.</b></div><div class="num">2</div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="eyebrow">Etapa 0 · Tema</div>
+  <h2>O redacție sportivă mică, cu cititori activi</h2>
+  <div class="cols">
+    <div>
+      <p class="lead" style="margin-top:0">Editorii scriu reportaje, analize și interviuri despre fotbal, tenis, baschet și sporturi de iarnă. Cititorii le găsesc după sport și subiect și discută pe marginea lor.</p>
+      <p class="muted">În afara primei versiuni: rezultate live, clasamente și calendare de competiții.</p>
+    </div>
+    <div style="display:grid;gap:12px">
+      <div class="card accent"><h3>vizitator</h3><p>citește, caută și filtrează articolele publicate</p></div>
+      <div class="card accent"><h3>cititor</h3><p>are cont, comentează și reacționează</p></div>
+      <div class="card accent"><h3>editor</h3><p>scrie articole, gestionează categoriile, moderează comentariile</p></div>
+      <div class="card accent"><h3>administrator</h3><p>tot ce poate editorul + conturi și roluri</p></div>
+    </div>
+  </div>
+  <div class="foot">TRIBUNA<b>.</b></div><div class="num">3</div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="eyebrow">Etapa 1 · Modelarea datelor</div>
+  <h2>9 tabele, relații 1:N și M:N</h2>
+  <div class="cols" style="grid-template-columns:1.45fr 1fr">
+    <div class="schema">
+      <div class="tbl"><b>roles</b>PK role_id<br>name UNIQUE</div>
+      <div class="tbl"><b>users</b>PK user_id · FK role_id<br>email UNIQUE · password_hash</div>
+      <div class="tbl auth"><b>sessions</b>PK session_id (hash)<br>FK user_id · expires_at</div>
+      <div class="tbl"><b>categories</b>PK category_id<br>name UNIQUE</div>
+      <div class="tbl hl"><b>articles</b>PK article_id<br>FK author_id · FK category_id<br>slug UNIQUE · status CHECK</div>
+      <div class="tbl"><b>tags</b>PK tag_id<br>name UNIQUE</div>
+      <div class="tbl"><b>article_tags</b>PK (article_id, tag_id)<br>tabel de legătură M:N</div>
+      <div class="tbl"><b>comments</b>PK comment_id<br>FK article_id · FK user_id</div>
+      <div class="tbl"><b>reactions</b>FK article_id · FK user_id<br>UNIQUE(user, article, kind)</div>
+    </div>
+    <div>
+      <ul>
+        <li>roles 1:N users, users 1:N sessions</li>
+        <li>categories 1:N articles, users 1:N articles</li>
+        <li>articles M:N tags, prin <code>article_tags</code></li>
+        <li>articles 1:N comments / reactions</li>
+      </ul>
+      <p class="muted" style="font-size:18px;margin-top:22px">Integritate: chei străine cu <code>ON DELETE RESTRICT / CASCADE</code>, chei unice și constrângeri <code>CHECK</code>. Datele de test (fixtures) sunt în <code>fixtures.py</code> și se încarcă automat.</p>
+    </div>
+  </div>
+  <div class="foot">TRIBUNA<b>.</b></div><div class="num">4</div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="eyebrow">Etapa 2 · CRUD și paginile</div>
+  <h2>Create, Read, Update, Delete pe 6 entități</h2>
+  <div class="cols" style="grid-template-columns:1fr 1.1fr">
+    <div>
+      <table>
+        <tr><th>Entitate</th><th>Operații</th></tr>
+        <tr><td>Articole</td><td>C · R · U · D, căutare, filtru</td></tr>
+        <tr><td>Categorii</td><td>C · R · U · D</td></tr>
+        <tr><td>Comentarii</td><td>C · R · U · D (moderare)</td></tr>
+        <tr><td>Reacții</td><td>adăugare / retragere</td></tr>
+        <tr><td>Etichete</td><td>la salvarea articolului</td></tr>
+        <tr><td>Utilizatori</td><td>C · R · U · D (administrator)</td></tr>
+      </table>
+      <p class="muted" style="font-size:17px;margin-top:16px">API REST JSON (<code>/api/...</code>), interogări parametrizate, protecție la SQL injection.</p>
+    </div>
+    <div><img class="shot" src="../docs/capturi/pagina-principala.png" alt="Pagina principală"></div>
+  </div>
+  <div class="foot">TRIBUNA<b>.</b></div><div class="num">5</div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="eyebrow">Etapa 3 · Autentificare și roluri</div>
+  <h2>Login, sesiuni în baza de date, 3 roluri</h2>
+  <div class="cols" style="grid-template-columns:1fr 1.1fr">
+    <div>
+      <ul>
+        <li>parole salvate doar ca hash <b>PBKDF2-SHA256</b> cu sare</li>
+        <li>cookie <code>HttpOnly</code>, <code>SameSite=Strict</code>, valabil 8 ore</li>
+        <li>în <code>sessions</code> se păstrează doar hash-ul SHA-256 al tokenului</li>
+        <li>drepturile se verifică <b>pe server</b>: 401 fără sesiune, 403 la rol nepotrivit</li>
+        <li>cont dezactivat sau rol schimbat: efect imediat</li>
+      </ul>
+    </div>
+    <div><img class="shot" src="../docs/capturi/utilizatori-roluri.png" alt="Utilizatori și roluri"></div>
+  </div>
+  <div class="foot">TRIBUNA<b>.</b></div><div class="num">6</div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="eyebrow">Etapa 4 · Performanță</div>
+  <h2>Indecși și load test pe 20.000 de articole</h2>
+  <div class="cols" style="grid-template-columns:1.25fr 1fr">
+    <div>
+      <table>
+        <tr><th>Măsurătoare</th><th class="n">Fără indecși</th><th class="n">Cu indecși</th></tr>
+        <tr><td>Pagina principală</td><td class="n">3,8 s</td><td class="n"><b>0,2 ms</b></td></tr>
+        <tr><td>Utilizatori și roluri</td><td class="n">30 s</td><td class="n"><b>7 ms</b></td></tr>
+        <tr><td>Load test, 20 utilizatori</td><td class="n">0,6 cereri/s<br>52% erori</td><td class="n"><b>622 cereri/s</b><br>0 erori</td></tr>
+      </table>
+      <p class="muted" style="font-size:17px;margin-top:16px">10 indecși pe cheile străine și pe coloanele din WHERE / ORDER BY, verificați cu <code>EXPLAIN QUERY PLAN</code> (SCAN → SEARCH USING INDEX).</p>
+    </div>
+    <div style="display:grid;gap:14px;align-content:start">
+      <div class="card accent"><div class="big">×19.000</div><p style="margin-top:8px">mai rapidă pagina principală, pe baza mare de test</p></div>
+      <div class="card accent"><div class="big">×6</div><p style="margin-top:8px">debit mai mare după ce load test-ul a arătat blocajul dintre firele de execuție</p></div>
+    </div>
+  </div>
+  <div class="foot">TRIBUNA<b>.</b></div><div class="num">7</div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="eyebrow">Etapa 5 · Rapoarte</div>
+  <h2>5 rapoarte SQL, în CSV, Excel și PDF</h2>
+  <div class="cols" style="grid-template-columns:1fr 1.15fr">
+    <div>
+      <div><span class="pill">Clasamentul articolelor</span><span class="pill">Statistici pe categorii</span><span class="pill">Activitatea autorilor</span><span class="pill">Publicări pe luni</span><span class="pill">Utilizatori (admin)</span></div>
+<pre style="margin-top:14px"><span class="k">SELECT</span> c.name,
+  <span class="k">SUM</span>(a.status = 'published') <span class="k">AS</span> publicate,
+  <span class="k">COALESCE</span>(<span class="k">SUM</span>(cc.n), 0) <span class="k">AS</span> comentarii
+<span class="k">FROM</span> categories c
+<span class="k">LEFT JOIN</span> articles a <span class="k">ON</span> ...
+<span class="k">LEFT JOIN</span> (<span class="k">SELECT</span> article_id, <span class="k">COUNT</span>(*) n
+  <span class="k">FROM</span> comments <span class="k">GROUP BY</span> article_id) cc ...
+<span class="k">GROUP BY</span> c.category_id</pre>
+      <p class="muted" style="font-size:16px;margin-top:12px">Fără biblioteci externe: CSV cu modulul <code>csv</code>, Excel = arhivă ZIP cu XML, PDF scris direct. Doar editorul și administratorul au acces.</p>
+    </div>
+    <div><img class="shot" src="../docs/capturi/rapoarte.png" alt="Pagina Rapoarte"></div>
+  </div>
+  <div class="foot">TRIBUNA<b>.</b></div><div class="num">8</div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <div class="eyebrow">Etapa 5 · Exemplu de raport PDF</div>
+  <h2>Raportul generat, gata de printat</h2>
+  <div class="cols" style="grid-template-columns:1.5fr 1fr">
+    <div><img class="shot" src="../docs/capturi/raport-pdf.png" alt="Raport PDF"></div>
+    <div>
+      <ul>
+        <li>A4 peisaj, antet, rânduri alternante, rând <b>TOTAL</b></li>
+        <li>Excel: antet fix, filtre pe coloane, totaluri cu formule <code>SUM</code></li>
+        <li>CSV: UTF-8 cu diacritice, separator „;”, se deschide direct în Excel</li>
+        <li>pe baza de 20.000 de articole, exportul durează sub o secundă</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot">TRIBUNA<b>.</b></div><div class="num">9</div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <div class="eyebrow">Arhitectura</div>
+  <h2>Simplu de pornit: doar Python și SQLite</h2>
+  <div class="cols-3">
+    <div class="card accent"><h3>Browser</h3><p>HTML, CSS, JavaScript. O singură pagină care cere datele de la API cu <code>fetch()</code>.</p></div>
+    <div class="card accent"><h3>Server Python</h3><p><code>app.py</code>: rute API, autentificare, verificarea rolurilor, rapoarte (<code>rapoarte.py</code>).</p></div>
+    <div class="card accent"><h3>SQLite</h3><p><code>schema.sql</code>: 9 tabele, 10 indecși, chei străine, mod WAL.</p></div>
+  </div>
+  <p class="lead" style="margin-top:34px">Nu trebuie instalat niciun pachet: pe Windows se pornește cu dublu-click pe <code>start-windows.bat</code>, oriunde cu <code>python app.py</code>. Merge pe Python 3.8 sau mai nou.</p>
+  <div class="foot">TRIBUNA<b>.</b></div><div class="num">10</div>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <div class="eyebrow">Demonstrație live</div>
+  <h2>Ce arăt în aplicație</h2>
+  <div class="cols">
+    <ol style="margin:0;padding-left:26px">
+      <li>pagina publică, căutare și filtru (vizitator)</li>
+      <li>cont nou → rolul cititor, comentariu și reacție</li>
+      <li>editor: articol nou, editare, publicare, ștergere</li>
+      <li>administrator: schimbare de rol, dezactivare cont</li>
+      <li>Modelul datelor: cele 9 tabele și rândurile lor</li>
+      <li>Rapoarte: previzualizare, apoi descărcare CSV, Excel, PDF</li>
+    </ol>
+    <div class="card" style="align-self:start">
+      <h3>Conturi demo</h3>
+      <p style="line-height:1.9"><b>administrator</b> · admin@demo.local · admin123<br><b>editor</b> · editor@demo.local · editor123<br><b>cititor</b> · cititor1@demo.local · cititor123</p>
+    </div>
+  </div>
+  <div class="foot">TRIBUNA<b>.</b></div><div class="num">11</div>
+</section>
+
+<!-- 12 -->
+<section class="slide dark">
+  <div class="ring"></div>
+  <div class="eyebrow">Concluzii</div>
+  <h2 style="color:#fff">Ce am învățat și ce urmează</h2>
+  <div class="cols" style="color:#d5dde3">
+    <ul>
+      <li>modelul relațional și constrângerile protejează datele, nu doar interfața</li>
+      <li>un index potrivit transformă secunde în milisecunde</li>
+      <li>load test-ul găsește probleme pe care un singur utilizator nu le vede</li>
+      <li>rapoartele sunt interogări SQL de agregare, exportate în formate standard</li>
+    </ul>
+    <ul>
+      <li>căutare text rapidă cu <code>FTS5</code></li>
+      <li>PostgreSQL pentru mai mulți scriitori simultani</li>
+      <li>rapoarte cu filtre pe perioadă și grafice</li>
+      <li>rezultate live și calendar de competiții</li>
+    </ul>
+  </div>
+  <h1 style="margin-top:auto;color:#fff">Întrebări<span style="color:var(--orange)">?</span></h1>
+</section>
+
+</div>
+<div class="help">Apasă <b>P</b> pentru modul prezentare (← → pentru navigare, Esc pentru ieșire) · Ctrl+P salvează ca PDF</div>
+<script>
+  const slides = [...document.querySelectorAll(".slide")];
+  let current = 0;
+  function fit() { const s = Math.min(innerWidth / 1280, innerHeight / 720); document.documentElement.style.setProperty("--s", s); }
+  function show(i) { current = Math.max(0, Math.min(slides.length - 1, i)); slides.forEach((s, k) => s.classList.toggle("active", k === current)); }
+  function present(on) { document.body.classList.toggle("present", on); if (on) { fit(); show(current); document.documentElement.requestFullscreen?.().catch(() => {}); } else if (document.fullscreenElement) document.exitFullscreen(); }
+  addEventListener("resize", fit);
+  addEventListener("keydown", e => {
+    if (e.key === "p" || e.key === "P" || e.key === "F5") { e.preventDefault(); present(!document.body.classList.contains("present")); }
+    if (!document.body.classList.contains("present")) return;
+    if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) show(current + 1);
+    if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) show(current - 1);
+    if (e.key === "Escape") present(false);
+  });
+  addEventListener("click", e => { if (document.body.classList.contains("present")) show(current + (e.clientX > innerWidth / 3 ? 1 : -1)); });
+  slides.forEach((s, i) => s.addEventListener("dblclick", () => { current = i; present(true); }));
+</script>
+</body>
+</html>

@@ -58,6 +58,7 @@
         <article class="admin-tool"><span>02 / CLASIFICARE</span><h3>Categorii</h3><p>Organizează poveștile pe sporturi și subiecte.</p><button data-admin-page="categories">Gestionează categoriile <span>→</span></button></article>
         <article class="admin-tool"><span>03 / STRUCTURĂ</span><h3>Modelul datelor</h3><p>Vezi tabelele și relațiile care susțin publicația.</p><button data-admin-page="model">Vezi modelul relațional <span>→</span></button></article>
         <article class="admin-tool admin-only hidden"><span>04 / ACCES</span><h3>Utilizatori și roluri</h3><p>Creează conturi, schimbă rolurile și dezactivează accesul.</p><button data-admin-page="users">Gestionează utilizatorii <span>→</span></button></article>
+        <article class="admin-tool"><span>05 / RAPOARTE</span><h3>Rapoarte</h3><p>Statistici din baza de date, exportate în CSV, Excel sau PDF.</p><button data-admin-page="reports">Vezi rapoartele <span>→</span></button></article>
       </div>
     </section>
 
@@ -80,6 +81,19 @@
         <div><b>cititor</b><span>citește articolele publicate, comentează, reacționează, își editează comentariile</span></div>
       </div>
       <div class="table-wrap"><table class="users-table"><thead><tr><th>Nume</th><th>Email</th><th>Rol</th><th>Stare</th><th>Conținut</th><th></th></tr></thead><tbody id="users-body"></tbody></table></div>
+    </section>
+
+    <section id="page-reports" class="page-section hidden">
+      <div class="section-heading">
+        <div><div class="eyebrow muted">ZONA REDACȚIEI · ETAPA 5</div><h2>Rapoarte</h2></div>
+        <div class="section-actions"><button class="button button-quiet" data-page="admin">← Panou editorial</button></div>
+      </div>
+      <p class="model-intro">Fiecare raport este o interogare SQL cu JOIN-uri și funcții de agregare (COUNT, SUM, GROUP BY). Alege un raport ca să-l previzualizezi, apoi descarcă-l în formatul dorit.</p>
+      <div class="report-list" id="report-list"></div>
+      <div class="report-preview hidden" id="report-preview">
+        <div class="report-preview-head"><div><h3 id="report-title"></h3><p id="report-meta"></p></div><div class="report-downloads" id="report-downloads"></div></div>
+        <div class="table-wrap"><table class="users-table report-table"><thead id="report-head"></thead><tbody id="report-body"></tbody><tfoot id="report-foot"></tfoot></table></div>
+      </div>
     </section>
 
     <section id="page-model" class="page-section hidden">
